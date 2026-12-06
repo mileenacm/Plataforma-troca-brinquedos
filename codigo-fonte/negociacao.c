@@ -1,7 +1,7 @@
 /* negociacao.c - propostas, emprestimos e devolucoes */
 #include <stdio.h>
 #include <stdlib.h>
-#include "negociação.h"
+#include "negociacao.h"
 #include "brinquedos.h"
 #include "sistema.h"
 #include "registro.h"
