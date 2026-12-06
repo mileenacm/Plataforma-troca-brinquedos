@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "registrar_historico.h"
+#include "registro.h"
 #include "sistema.h"
 
 /* a pasta "dados" precisa existir ao lado do programa */
