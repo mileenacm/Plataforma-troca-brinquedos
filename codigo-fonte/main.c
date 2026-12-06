@@ -18,7 +18,7 @@
 #include <stdio.h>
 #include "sistema.h"
 #include "brinquedos.h"
-#include "negociacao.h"
+#include "negociação.h"
 #include "registro.h"
 
 int main(void) {
