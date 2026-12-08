@@ -1,173 +1,144 @@
-/* negociacao.c - propostas, emprestimos e devolucoes */
+// negociacao.c - propostas, emprestimos, devolucao e multa por atraso (F2 a F4, F6 e F7)
 #include <stdio.h>
-#include <stdlib.h>
-#include "negociacao.h"
-#include "brinquedos.h"
+#include <string.h>
 #include "sistema.h"
 #include "registro.h"
+#include "brinquedos.h"
+#include "negociacao.h"
 
-void demonstrarInteresse(void) {
-    if (!qtdBrinquedos) { printf("Nenhum brinquedo cadastrado.\n"); return; }
+void criarProposta(void) {
     listarBrinquedos();
-    int id = lerInteiro("\nID do brinquedo desejado: ");
-    Brinquedo *b = buscarBrinquedo(id);
-    if (!b || b->situacao != DISPONIVEL) {
-        printf("Brinquedo inexistente ou indisponivel.\n");
-        return;
-    }
+    int idB, idInt;
+    printf("ID do brinquedo desejado: ");
+    scanf("%d", &idB);
+    Brinquedo *b = buscarBrinquedo(idB);
+    if (!b || b->situacao != 0) { printf("Brinquedo indisponivel.\n"); limparBuffer(); return; }
 
     listarPais();
-    int interessado = lerInteiro("Seu ID de responsavel: ");
-    if (!buscarPai(interessado)) {
-        printf("Responsavel nao encontrado.\n");
-        return;
-    }
-    if (interessado == b->idPai) {
-        printf("Nao e permitido demonstrar interesse no proprio brinquedo.\n");
-        return;
-    }
+    printf("Seu ID de responsavel: ");
+    scanf("%d", &idInt);
+    limparBuffer();
+
+    if (!buscarPai(idInt) || idInt == b->idPai) { printf("Responsavel invalido.\n"); return; }
 
     Proposta p = {0};
-    p.idBrinquedo = id;
-    p.idInteressado = interessado;
-    p.status = PENDENTE;
-    p.dataRetirada = lerData("Data proposta para retirada (AAAAMMDD): ");
-    if (p.dataRetirada == 0) return;
-    p.dataDevolucao = lerData("Data proposta para devolucao (AAAAMMDD): ");
-    if (p.dataDevolucao == 0) return;
-    if (diferencaDias(p.dataRetirada, p.dataDevolucao) < 1) {
-        printf("A devolucao deve ser posterior a retirada.\n");
-        return;
-    }
-    if (!lerTextoObrigatorio("Local proposto para retirada/devolucao: ", p.local, TAM)) return;
+    p.id = qtdProp + 1;
+    p.idBrinquedo = idB;
+    p.idInteressado = idInt;
+    p.status = 0; // Pendente
+    lerTexto("Data retirada (DD/MM/AAAA): ", p.dataRetirada, 15);
+    lerTexto("Data devolucao (DD/MM/AAAA): ", p.dataDevolucao, 15);
+    lerTexto("Local de encontro: ", p.local, TAM);
 
-    Proposta *novo = realloc(propostas, (qtdPropostas + 1) * sizeof(Proposta));
-    if (!novo) { printf("Falha de memoria.\n"); return; }
+    propostas = expandirVetor(propostas, qtdProp + 1, sizeof(Proposta));
+    propostas[qtdProp++] = p;
+    b->situacao = 1; // Em negociacao
 
-    p.id = proxProposta++;
-    propostas = novo;
-    propostas[qtdPropostas++] = p;
-    b->situacao = EM_NEGOCIACAO;
-
-    char log[400];
-    snprintf(log, sizeof(log),
-             "Responsavel ID %d demonstrou interesse no brinquedo '%s'. Proposta ID %d.",
-             interessado, b->nome, p.id);
-    registrarHistorico(log);
-    salvarDados();
-    printf("Interesse registrado. Numero da proposta: %d.\n", p.id);
+    char log[250];
+    sprintf(log, "Proposta %d criada para o brinquedo '%s' (Interessado ID %d).", p.id, b->nome, idInt);
+    registrarLog(log);
+    printf("Proposta %d criada com sucesso!\n", p.id);
 }
 
 void negociarPropostas(void) {
-    int idDono = lerInteiro("ID do responsavel ofertante: ");
-    if (!buscarPai(idDono)) { printf("Responsavel nao encontrado.\n"); return; }
+    int idDono, acao;
+    printf("Seu ID de responsavel ofertante: ");
+    scanf("%d", &idDono);
+    limparBuffer();
 
-    int encontrou = 0;
-    for (int i = 0; i < qtdPropostas; i++) {
+    for (int i = 0; i < qtdProp; i++) {
         Proposta *p = &propostas[i];
         Brinquedo *b = buscarBrinquedo(p->idBrinquedo);
-        if (b && b->idPai == idDono && p->status == PENDENTE) {
-            encontrou = 1;
-            printf("\nProposta %d | Brinquedo: %s | Interessado ID: %d\n",
-                   p->id, b->nome, p->idInteressado);
-            printf("Retirada: %d | Devolucao: %d | Local: %s\n",
-                   p->dataRetirada, p->dataDevolucao, p->local);
-            int opcao = lerInteiro("1-Aceitar  2-Recusar  3-Manter pendente: ");
 
-            if (opcao == 1) {
+        if (b && b->idPai == idDono && p->status == 0) {
+            printf("\nProposta %d | Brinquedo: %s | Local: %s | Retirada: %s | Devolucao: %s\n",
+                   p->id, b->nome, p->local, p->dataRetirada, p->dataDevolucao);
+            printf("1 - Aceitar | 2 - Recusar | 3 - Contrapropor data/local: ");
+            scanf("%d", &acao);
+            limparBuffer();
+
+            if (acao == 1) {
+                p->status = 1;
+                b->situacao = 2; // Emprestado
+
                 Emprestimo e = {0};
+                e.id = qtdEmp + 1;
                 e.idBrinquedo = b->id;
                 e.idDono = idDono;
                 e.idInteressado = p->idInteressado;
-                e.inicio = p->dataRetirada;
-                e.devolucaoPrevista = p->dataDevolucao;
+                strcpy(e.inicio, p->dataRetirada);
+                strcpy(e.prevista, p->dataDevolucao);
 
-                Emprestimo *novo = realloc(emprestimos, (qtdEmprestimos + 1) * sizeof(Emprestimo));
-                if (!novo) { printf("Falha de memoria; proposta nao concluida.\n"); return; }
+                emprestimos = expandirVetor(emprestimos, qtdEmp + 1, sizeof(Emprestimo));
+                emprestimos[qtdEmp++] = e;
 
-                e.id = proxEmprestimo++;
-                emprestimos = novo;
-                emprestimos[qtdEmprestimos++] = e;
-                p->status = ACEITA;
-                b->situacao = EMPRESTADO;
-
-                char log[400];
-                snprintf(log, sizeof(log), "Proposta %d aceita. Emprestimo %d iniciado para o brinquedo '%s'.",
-                         p->id, e.id, b->nome);
-                registrarHistorico(log);
-                printf("Proposta aceita e emprestimo registrado.\n");
-                salvarDados();
-            } else if (opcao == 2) {
-                p->status = RECUSADA;
-                b->situacao = DISPONIVEL;
-                char log[400];
-                snprintf(log, sizeof(log), "Proposta %d recusada pelo responsavel ID %d.", p->id, idDono);
-                registrarHistorico(log);
-                printf("Proposta recusada.\n");
-                salvarDados();
-            } else if (opcao == 3) {
-                printf("Proposta mantida pendente.\n");
-            } else {
-                printf("Opcao invalida. Proposta mantida pendente.\n");
+                char log[250];
+                sprintf(log, "Proposta %d aceita. Emprestimo %d iniciado ('%s').", p->id, e.id, b->nome);
+                registrarLog(log);
+                printf("Emprestimo %d gerado!\n", e.id);
+            } else if (acao == 2) {
+                p->status = 2;
+                b->situacao = 0; // Volta a ficar disponivel
+                char log[250];
+                sprintf(log, "Proposta %d recusada.", p->id);
+                registrarLog(log);
+            } else if (acao == 3) {
+                lerTexto("Nova data de retirada (DD/MM/AAAA): ", p->dataRetirada, 15);
+                lerTexto("Nova data de devolucao (DD/MM/AAAA): ", p->dataDevolucao, 15);
+                lerTexto("Novo local de encontro: ", p->local, TAM);
+                char log[250];
+                sprintf(log, "Contraproposta registrada na proposta %d.", p->id);
+                registrarLog(log);
+                printf("Contraproposta registrada!\n");
             }
         }
     }
-    if (!encontrou) printf("Nao ha propostas pendentes para esse responsavel.\n");
 }
 
 void devolverBrinquedo(void) {
-    if (!qtdEmprestimos) { printf("Nenhum emprestimo registrado.\n"); return; }
     listarEmprestimos();
-    int id = lerInteiro("ID do emprestimo: ");
-    Emprestimo *e = buscarEmprestimo(id);
-    if (!e || e->devolucaoReal != 0) {
-        printf("Emprestimo inexistente ou ja finalizado.\n");
-        return;
+    int idEmp;
+    float valorDia;
+    printf("ID do emprestimo para devolucao: ");
+    scanf("%d", &idEmp);
+    limparBuffer();
+
+    for (int i = 0; i < qtdEmp; i++) {
+        if (emprestimos[i].id == idEmp && !emprestimos[i].finalizado) {
+            lerTexto("Data real da devolucao (DD/MM/AAAA): ", emprestimos[i].real, 15);
+
+            int diasAtraso = dataParaDias(emprestimos[i].real) - dataParaDias(emprestimos[i].prevista);
+            if (diasAtraso > 0) {
+                printf("Atraso de %d dia(s). Valor da multa por dia (R$): ", diasAtraso);
+                scanf("%f", &valorDia);
+                limparBuffer();
+                emprestimos[i].multa = diasAtraso * valorDia;
+            } else {
+                diasAtraso = 0;
+                emprestimos[i].multa = 0;
+            }
+
+            emprestimos[i].finalizado = 1;
+            Brinquedo *b = buscarBrinquedo(emprestimos[i].idBrinquedo);
+            if (b) b->situacao = 0;
+
+            char log[250];
+            sprintf(log, "Devolucao emp. %d | Atraso: %d dia(s) | Cobranca: R$ %.2f",
+                    emprestimos[i].id, diasAtraso, emprestimos[i].multa);
+            registrarLog(log);
+            printf("Devolucao concluida! Atraso: %d dia(s). Multa: R$ %.2f\n",
+                   diasAtraso, emprestimos[i].multa);
+            return;
+        }
     }
-
-    int data = lerData("Data real da devolucao (AAAAMMDD): ");
-    if (data == 0) return;
-    if (diferencaDias(e->inicio, data) < 0) {
-        printf("Data anterior ao inicio do emprestimo.\n");
-        return;
-    }
-
-    int atraso = diferencaDias(e->devolucaoPrevista, data);
-    float cobranca = 0;
-    if (atraso > 0) {
-        float valorDia;
-        do {
-            valorDia = lerFloat("Valor simulado por dia de atraso (R$): ");
-            if (valorDia < 0) printf("O valor nao pode ser negativo.\n");
-        } while (valorDia < 0);
-        cobranca = atraso * valorDia;
-    } else {
-        atraso = 0;
-    }
-
-    e->devolucaoReal = data;
-    e->cobranca = cobranca;
-    Brinquedo *b = buscarBrinquedo(e->idBrinquedo);
-    if (b) b->situacao = DISPONIVEL;
-
-    char log[400];
-    snprintf(log, sizeof(log),
-             "Devolucao do emprestimo %d. Atraso: %d dia(s). Cobranca simulada: R$ %.2f.",
-             e->id, atraso, e->cobranca);
-    registrarHistorico(log);
-    salvarDados();
-    printf("Devolucao registrada. Dias de atraso: %d. Pendencia simulada: R$ %.2f\n",
-           atraso, e->cobranca);
+    printf("Emprestimo nao encontrado ou ja finalizado.\n");
 }
 
 void listarEmprestimos(void) {
-    if (!qtdEmprestimos) { printf("Nenhum emprestimo registrado.\n"); return; }
-    for (int i = 0; i < qtdEmprestimos; i++) {
-        Emprestimo *e = &emprestimos[i];
-        Brinquedo *b = buscarBrinquedo(e->idBrinquedo);
-        printf("ID %d | %s | Inicio %d | Prevista %d | ",
-               e->id, b ? b->nome : "brinquedo removido", e->inicio, e->devolucaoPrevista);
-        if (e->devolucaoReal) printf("Devolvido em %d | Pendencia R$ %.2f\n", e->devolucaoReal, e->cobranca);
-        else printf("Em andamento\n");
+    for (int i = 0; i < qtdEmp; i++) {
+        Brinquedo *b = buscarBrinquedo(emprestimos[i].idBrinquedo);
+        printf("ID %d | %s | Prev: %s | Status: %s | Multa: R$ %.2f\n",
+               emprestimos[i].id, b ? b->nome : "?", emprestimos[i].prevista,
+               emprestimos[i].finalizado ? "Devolvido" : "Ativo", emprestimos[i].multa);
     }
 }

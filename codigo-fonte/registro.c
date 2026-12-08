@@ -1,95 +1,89 @@
-/* registro.c - historico publico e arquivos (pasta dados/) */
+// registro.c - historico publico (F5) e gravacao/leitura dos arquivos
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include "registro.h"
+#include <stdlib.h>
 #include "sistema.h"
+#include "registro.h"
 
-/* a pasta "dados" precisa existir ao lado do programa */
-#define ARQ_PAIS "dados/pais.txt"
-#define ARQ_BRINQUEDOS "dados/brinquedos.txt"
-#define ARQ_PROPOSTAS "dados/propostas.txt"
-#define ARQ_EMPRESTIMOS "dados/emprestimos.txt"
-#define ARQ_HISTORICO "dados/historico.txt"
+void registrarLog(const char *msg) {
+    historico = expandirVetor(historico, qtdHist + 1, sizeof(Historico));
+    historico[qtdHist].id = qtdHist + 1;
+    strcpy(historico[qtdHist].texto, msg);
+    qtdHist++;
 
-void registrarHistorico(const char *mensagem) {
-    Registro *novo = realloc(historico, (qtdHistorico + 1) * sizeof(Registro));
-    if (!novo) {
-        printf("Erro: memoria insuficiente para registrar historico.\n");
-        return;
+    // Salva tambem em arquivo texto publico legivel (F5)
+    FILE *f = fopen("historico.txt", "a");
+    if (f) {
+        fprintf(f, "%d - %s\n", qtdHist, msg);
+        fclose(f);
     }
-    historico = novo;
-    historico[qtdHistorico].id = proxRegistro++;
-    snprintf(historico[qtdHistorico].mensagem, sizeof(historico[qtdHistorico].mensagem),
-             "%s", mensagem);
-    qtdHistorico++;
 }
 
 void exibirHistorico(void) {
-    if (!qtdHistorico) { printf("Historico vazio.\n"); return; }
-    printf("\n===== HISTORICO PUBLICO =====\n");
-    Registro *r = historico; /* percorre com ponteiro */
-    for (int i = 0; i < qtdHistorico; i++, r++)
-        printf("%d - %s\n", r->id, r->mensagem);
+    if (qtdHist == 0) { printf("Historico vazio.\n"); return; }
+    Historico *ptr = historico; // Uso explicito de aritmetica de ponteiros
+    for (int i = 0; i < qtdHist; i++, ptr++)
+        printf("%d - %s\n", ptr->id, ptr->texto);
 }
 
-int salvarDados(void) {
-    FILE *f;
-    int ok = 1;
+void salvarDados(void) {
+    FILE *f = fopen("banco_dados.bin", "wb");
+    if (!f) { printf("Erro ao salvar arquivo.\n"); return; }
 
-    f = fopen(ARQ_PAIS, "w");
-    if (f) {
-        for (int i = 0; i < qtdPais; i++) {
-            fprintf(f, "%d|%s", pais[i].id, pais[i].nome);
-            for (int d = 0; d < 7; d++)
-                for (int t = 0; t < TURNOS; t++)
-                    fprintf(f, "|%d", pais[i].disponibilidade[d][t]);
-            fprintf(f, "\n");
-        }
-        fclose(f);
-    } else { printf("Aviso: nao foi possivel salvar pais (a pasta dados existe?).\n"); ok = 0; }
+    fwrite(&qtdPais, sizeof(int), 1, f);
+    fwrite(pais, sizeof(Pai), qtdPais, f);
 
-    f = fopen(ARQ_BRINQUEDOS, "w");
-    if (f) {
-        for (int i = 0; i < qtdBrinquedos; i++)
-            fprintf(f, "%d|%d|%s|%s|%s|%s|%d\n", brinquedos[i].id,
-                    brinquedos[i].idPai, brinquedos[i].nome, brinquedos[i].descricao,
-                    brinquedos[i].linkFoto, brinquedos[i].condicao, brinquedos[i].situacao);
-        fclose(f);
-    } else { printf("Aviso: nao foi possivel salvar brinquedos.\n"); ok = 0; }
+    fwrite(&qtdBrinq, sizeof(int), 1, f);
+    fwrite(brinquedos, sizeof(Brinquedo), qtdBrinq, f);
 
-    f = fopen(ARQ_PROPOSTAS, "w");
-    if (f) {
-        for (int i = 0; i < qtdPropostas; i++)
-            fprintf(f, "%d|%d|%d|%d|%d|%s|%d\n", propostas[i].id,
-                    propostas[i].idBrinquedo, propostas[i].idInteressado,
-                    propostas[i].dataRetirada, propostas[i].dataDevolucao,
-                    propostas[i].local, propostas[i].status);
-        fclose(f);
-    } else { printf("Aviso: nao foi possivel salvar propostas.\n"); ok = 0; }
+    fwrite(&qtdProp, sizeof(int), 1, f);
+    fwrite(propostas, sizeof(Proposta), qtdProp, f);
 
-    f = fopen(ARQ_EMPRESTIMOS, "w");
-    if (f) {
-        for (int i = 0; i < qtdEmprestimos; i++)
-            fprintf(f, "%d|%d|%d|%d|%d|%d|%d|%.2f\n", emprestimos[i].id,
-                    emprestimos[i].idBrinquedo, emprestimos[i].idDono,
-                    emprestimos[i].idInteressado, emprestimos[i].inicio,
-                    emprestimos[i].devolucaoPrevista, emprestimos[i].devolucaoReal,
-                    emprestimos[i].cobranca);
-        fclose(f);
-    } else { printf("Aviso: nao foi possivel salvar emprestimos.\n"); ok = 0; }
+    fwrite(&qtdEmp, sizeof(int), 1, f);
+    fwrite(emprestimos, sizeof(Emprestimo), qtdEmp, f);
 
-    f = fopen(ARQ_HISTORICO, "w");
-    if (f) {
-        for (int i = 0; i < qtdHistorico; i++)
-            fprintf(f, "%d|%s\n", historico[i].id, historico[i].mensagem);
-        fclose(f);
-    } else { printf("Aviso: nao foi possivel salvar historico.\n"); ok = 0; }
+    fwrite(&qtdHist, sizeof(int), 1, f);
+    fwrite(historico, sizeof(Historico), qtdHist, f);
 
-    return ok;
+    fclose(f);
 }
 
-int carregarDados(void) {
+void carregarDados(void) {
+    FILE *f = fopen("banco_dados.bin", "rb");
+    if (!f) return; // Primeira execucao: arquivo ainda nao existe
+
+    fread(&qtdPais, sizeof(int), 1, f);
+    if (qtdPais > 0) {
+        pais = expandirVetor(NULL, qtdPais, sizeof(Pai));
+        fread(pais, sizeof(Pai), qtdPais, f);
+    }
+
+    fread(&qtdBrinq, sizeof(int), 1, f);
+    if (qtdBrinq > 0) {
+        brinquedos = expandirVetor(NULL, qtdBrinq, sizeof(Brinquedo));
+        fread(brinquedos, sizeof(Brinquedo), qtdBrinq, f);
+    }
+
+    fread(&qtdProp, sizeof(int), 1, f);
+    if (qtdProp > 0) {
+        propostas = expandirVetor(NULL, qtdProp, sizeof(Proposta));
+        fread(propostas, sizeof(Proposta), qtdProp, f);
+    }
+
+    fread(&qtdEmp, sizeof(int), 1, f);
+    if (qtdEmp > 0) {
+        emprestimos = expandirVetor(NULL, qtdEmp, sizeof(Emprestimo));
+        fread(emprestimos, sizeof(Emprestimo), qtdEmp, f);
+    }
+
+    fread(&qtdHist, sizeof(int), 1, f);
+    if (qtdHist > 0) {
+        historico = expandirVetor(NULL, qtdHist, sizeof(Historico));
+        fread(historico, sizeof(Historico), qtdHist, f);
+    }
+
+    fclose(f);
+}
     FILE *f;
     char linha[1000];
 
@@ -179,7 +173,7 @@ int carregarDados(void) {
 
     /* historico */
     f = fopen(ARQ_HISTORICO, "r");
-    if (f) {
+    if(f){
         while (fgets(linha, sizeof(linha), f)) {
             Registro r = {0};
             if (sscanf(linha, "%d|%399[^\n]", &r.id, r.mensagem) == 2) {
