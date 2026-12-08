@@ -119,9 +119,3 @@ void liberarMemoria(void) {
     free(emprestimos);
     free(historico);
 }
-    free(pais);        pais = NULL;        qtdPais = 0;
-    free(brinquedos);  brinquedos = NULL;  qtdBrinquedos = 0;
-    free(propostas);   propostas = NULL;   qtdPropostas = 0;
-    free(emprestimos); emprestimos = NULL; qtdEmprestimos = 0;
-    free(historico);   historico = NULL;   qtdHistorico = 0;
-}
