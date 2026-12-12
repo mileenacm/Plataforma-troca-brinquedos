@@ -10,7 +10,10 @@
     registro    - historico publico e arquivos
 
   Compilacao:
-    gcc main.c sistema.c brinquedos.c negociacao.c registro.c -o sistema_brinquedos -std=c11
+    gcc *c -o sistema
+    
+  Executável:
+    ./sistema
 */
 #include <stdio.h>
 #include "sistema.h"
