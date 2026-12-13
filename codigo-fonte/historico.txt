@@ -1,0 +1,27 @@
+1 - Responsavel Daniel Molloy (ID 1) cadastrado.
+1 - Responsavel Lestat de Lioncourt (ID 1) cadastrado.
+2 - Responsavel Daniel Molloy (ID 2) cadastrado.
+3 - Responsavel Louis de Pointe Du Lac (ID 3) cadastrado.
+4 - Responsavel Armand  (ID 4) cadastrado.
+5 - Lestat de Lioncourt cadastrou 'guitarra infantil' (ID 1).
+2 - Lestat de Lioncourt cadastrou 'guitarra vermelha rockstar infantil' (ID 1).
+3 - Responsavel Daniel Molloy (ID 2) cadastrado.
+4 - Daniel Molloy cadastrou 'laptop infantil da Hello Kitty' (ID 2).
+4 - Daniel Molloy cadastrou 'laptop da Hello Kitty' (ID 2).
+5 - Lestat de Lioncourt cadastrou 'microfone infantil sem fio' (ID 3).
+6 - Responsavel Armand (ID 3) cadastrado.
+7 - Armand cadastrou 'bateria infantil' (ID 4).
+8 - Responsavel Louis de Pointe Du Lac (ID 4) cadastrado.
+9 - Louis de Pointe Du Lac cadastrou 'carrinho do Batman' (ID 5).
+10 - Proposta 1 criada para o brinquedo 'carrinho do Batman' (Interessado ID 1).
+11 - Proposta 2 criada para o brinquedo 'laptop da Hello Kitty' (Interessado ID 3).
+12 - Contraproposta registrada na proposta 1.
+13 - Proposta 1 aceita. Emprestimo 1 iniciado ('carrinho do Batman').
+14 - Devolucao emp. 1 | Atraso: 6 dia(s) | Cobranca: R$ 72.00
+15 - Proposta 2 recusada.
+16 - Proposta 3 criada para o brinquedo 'laptop da Hello Kitty' (Interessado ID 3).
+17 - Proposta 3 aceita. Emprestimo 2 iniciado ('laptop da Hello Kitty').
+18 - Devolucao emp. 2 | Atraso: 0 dia(s) | Cobranca: R$ 0.00
+19 - Proposta 4 criada para o brinquedo 'microfone infantil sem fio' (Interessado ID 4).
+20 - Proposta 4 aceita. Emprestimo 3 iniciado ('microfone infantil sem fio').
+21 - Devolucao emp. 3 | Atraso: 15 dia(s) | Cobranca: R$ 75.00
