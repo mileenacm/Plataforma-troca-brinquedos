@@ -26,5 +26,20 @@ F9 - O sistema mostra uma tabela de dias da semana por turnos mostra quando cada
 horários em comum;
 
 # Como o código está organizado
- (...) Em desenvolvimento...
+ 
+ O projeto foi modularizado em arquivoc .c e .h(header).
+
+  Modulos:
+    main.c      - menu principal
+    sistema     - tipos, leitura de dados, datas, buscas e responsaveis
+    brinquedos  - cadastro, listagem e consulta de brinquedos
+    negociacao  - propostas, emprestimos e devolucoes
+    registro    - historico publico e arquivos
+
+  Compilacao:
+    gcc *.c -o sistema
+  
+    
+  Executável:
+    ./sistema
 

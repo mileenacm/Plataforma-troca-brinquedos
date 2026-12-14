@@ -1,20 +1,4 @@
-/*
-  SISTEMA DE TROCAS E EMPRESTIMOS DE BRINQUEDOS
-  Tema 1 - Trabalho Final de Linguagem de Programacao em C
 
-  Modulos:
-    main.c      - menu principal
-    sistema     - tipos, leitura de dados, datas, buscas e responsaveis
-    brinquedos  - cadastro, listagem e consulta de brinquedos
-    negociacao  - propostas, emprestimos e devolucoes
-    registro    - historico publico e arquivos
-
-  Compilacao:
-    gcc *c -o sistema
-    
-  Executável:
-    ./sistema
-*/
 #include <stdio.h>
 #include "sistema.h"
 #include "brinquedos.h"
